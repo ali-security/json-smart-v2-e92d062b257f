@@ -1,6 +1,24 @@
 language: java
-jdk:
-  - oraclejdk11
-  - oraclejdk8
-  - oraclejdk7
-  
+# Travis no longer provisions Oracle JDKs and there is no root pom (Travis would fall
+# back to ant), so each leg downloads a Temurin JDK and runs Maven per module.
+# The JDK 7 leg is dropped: the modules target Java 8 and use JUnit 5.
+env:
+  - SEAL_JDK=11
+  - SEAL_JDK=8
+before_install:
+  - mkdir -p $HOME/seal-jdk
+  - curl -sSL "https://api.adoptium.net/v3/binary/latest/${SEAL_JDK}/ga/linux/x64/jdk/hotspot/normal/eclipse" | tar -xz -C $HOME/seal-jdk --strip-components=1
+  - export JAVA_HOME=$HOME/seal-jdk
+  - export PATH=$JAVA_HOME/bin:$PATH
+  - java -version
+  - mvn -version
+install: true
+script:
+  - mvn -B -e --no-transfer-progress -f accessors-smart/pom.xml clean test
+  - mvn -B -e --no-transfer-progress -f json-smart/pom.xml clean test
+  - |
+    for f in accessors-smart/target/surefire-reports/TEST-*.xml json-smart/target/surefire-reports/TEST-*.xml; do
+      [ -f "$f" ] || continue
+      awk '/<testcase /{match($0,/name="[^"]*"/);n=substr($0,RSTART+6,RLENGTH-7);match($0,/classname="[^"]*"/);c=substr($0,RSTART+11,RLENGTH-12)} /<skipped/{r="";if(match($0,/message="[^"]*"/))r=substr($0,RSTART+9,RLENGTH-10);print "SKIPPED " c "." n " -- reason: " r}' "$f"
+    done
+    echo "Skip report complete"

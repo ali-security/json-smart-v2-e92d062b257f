@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnJre;
+import org.junit.jupiter.api.condition.JRE;
 
 public class TestDateConvert {
 	// we do not test the century
@@ -88,6 +90,7 @@ public class TestDateConvert {
 	}
 
 	@Test
+	@DisabledOnJre(value = JRE.JAVA_8, disabledReason = "JDK 8 legacy locale data formats ja_JP SHORT dates as yy/MM/dd")
 	public void testDateJAPAN() throws Exception {
 		testDateLocalized(Locale.JAPAN);
 	}
